@@ -1,3 +1,7 @@
+= 1.8.0 =
+
+* Introduced new "Check Google Fonts" feature
+
 = 1.7.1 =
 
 * Tested with WP6.8
