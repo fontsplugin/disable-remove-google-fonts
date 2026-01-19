@@ -43,6 +43,7 @@ if ( ! defined( 'DRGF_DIR_URL' ) ) {
 }
 
 require DRGF_DIR_PATH . 'inc/remove-google-fonts.php';
+require DRGF_DIR_PATH . 'inc/check-google-fonts.php';
 
 add_action(
 	'init',
