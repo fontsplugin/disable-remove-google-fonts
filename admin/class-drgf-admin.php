@@ -105,9 +105,6 @@ class DRGF_Admin {
 				'errorText'            => __( 'Error:', 'disable-remove-google-fonts' ),
 				'unknownErrorText'     => __( 'An unknown error occurred.', 'disable-remove-google-fonts' ),
 				'timeoutErrorText'     => __( 'The check timed out. Please try again.', 'disable-remove-google-fonts' ),
-				'captureInstructionsText' => __( 'For best results, please visit your homepage to capture the actual HTML:', 'disable-remove-google-fonts' ),
-				'captureButtonText'    => __( 'Visit Homepage to Capture HTML', 'disable-remove-google-fonts' ),
-				'captureNoteText'      => __( 'After visiting the page, return here and click "Check for Google Fonts" again.', 'disable-remove-google-fonts' ),
 				'adminPageError'       => __( 'This feature is only available on public-facing pages. Please visit a frontend page to check for Google Fonts.', 'disable-remove-google-fonts' ),
 			)
 		);
@@ -196,11 +193,6 @@ class DRGF_Admin {
 						<p>Thank you for installing the <em>Remove Google Fonts</em> plugin!</p>
 						<p><strong>✅ Now the plugin is active, it will begin working right away.</strong></p>
 						
-						<?php if ( isset( $_GET['drgf_captured'] ) ) : ?>
-							<div class="notice notice-success is-dismissible">
-								<p><?php esc_html_e( 'Homepage HTML captured successfully! You can now check for Google Fonts.', 'disable-remove-google-fonts' ); ?></p>
-							</div>
-						<?php endif; ?>
 						<h3>How This Plugin Works</h3>
 						<p>This plugin completely removes all references to Google Fonts from your website. That means that your website will no longer render  Google Fonts and will instead revert to a <a target="_blank" href="https://fontsplugin.com/web-safe-system-fonts/">fallback font</a>.</p>
 						<p>However, some services load Google Fonts within an embedded iFrame. These include YouTube, Google Maps and ReCaptcha. It's not possible for this plugin to remove those services for the reasons <a target="_blank" href="https://fontsplugin.com/remove-disable-google-fonts/#youtube">outlined here</a>.</p>
@@ -298,8 +290,7 @@ class DRGF_Admin {
 						<div class="drgf-check-result">
 							<p><?php esc_html_e( 'Analyzing captured page...', 'disable-remove-google-fonts' ); ?></p>
 						</div>
-					<?php endif; ?>
-					<?php if ( $check_result ) : ?>
+					<?php elseif ( $check_result ) : ?>
 						<?php
 						$found_count = count( $check_result['references'] );
 						$status_class = $check_result['found'] ? 'drgf-check-warning' : 'drgf-check-success';
@@ -354,9 +345,17 @@ class DRGF_Admin {
 								<p class="drgf-check-error"><strong><?php esc_html_e( 'Error:', 'disable-remove-google-fonts' ); ?></strong> <?php echo esc_html( $check_result['error'] ); ?></p>
 							<?php endif; ?>
 						</div>
-					<?php else : ?>
-						<div class="drgf-check-result drgf-check-info">
-							<p><?php esc_html_e( 'No check has been performed yet. Click the button above to check for Google Fonts.', 'disable-remove-google-fonts' ); ?></p>
+					<?php elseif ( ! $auto_check && ! $check_result ) : ?>
+						<div class="drgf-admin__wrap">
+							<div class="drgf-admin__content">
+								<div class="drgf-admin__content__inner">
+									<h3>🔎 Check for Google Fonts</h3>
+									<p><?php esc_html_e( 'To test your website, visit any page and use the admin bar menu button to check for Google Fonts.', 'disable-remove-google-fonts' ); ?></p>
+									<img src="<?php echo esc_url( DRGF_DIR_URL . 'admin/check-google-fonts-button.jpg' ); ?>" alt="Admin Bar Menu">
+									<p><?php esc_html_e( 'We also have a free online checker tool that you can test your website with here:', 'disable-remove-google-fonts' ); ?> <a target="_blank" href="https://fontsplugin.com/google-fonts-checker/"><?php esc_html_e( 'Google Fonts Checker', 'disable-remove-google-fonts' ); ?></a>.</p>
+									<p><?php esc_html_e( 'If there are any font requests still present, please', 'disable-remove-google-fonts' ); ?> <a target="_blank" href="https://wordpress.org/support/plugin/disable-remove-google-fonts/#new-post"><?php esc_html_e( 'create a support ticket', 'disable-remove-google-fonts' ); ?></a> <?php esc_html_e( 'and our team will happily look into it for you.', 'disable-remove-google-fonts' ); ?></p>
+								</div>
+							</div>
 						</div>
 					<?php endif; ?>
 				</div>
@@ -366,7 +365,6 @@ class DRGF_Admin {
 		<script>
 		jQuery( document ).ready( function() {
 			// Auto-trigger check when page loads if we have fresh captured HTML.
-			const $button = jQuery( '#drgf-check-fonts-btn' );
 			const $loading = jQuery( '#drgf-check-loading' );
 			const $results = jQuery( '#drgf-check-results' );
 
