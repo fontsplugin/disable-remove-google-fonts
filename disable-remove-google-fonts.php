@@ -5,9 +5,10 @@
  * Description: Optimize frontend performance by removing Google Fonts. GDPR-friendly.
  * Author: Fonts Plugin
  * Author URI: https://fontsplugin.com
- * Version: 1.8.2
+ * Version: 2.0.0
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+ * GitHub Plugin URI: https://github.com/fontsplugin/disable-remove-google-fonts.git
  *
  * @package disable-remove-google-fonts
  */
@@ -31,7 +32,7 @@ if ( ! defined( 'DRGF_PLUGIN_FILE' ) ) {
 }
 
 if ( ! defined( 'DRGF_VERSION' ) ) {
-	define( 'DRGF_VERSION', '1.8.2' );
+	define( 'DRGF_VERSION', '2.0.0' );
 }
 
 if ( ! defined( 'DRGF_DIR_PATH' ) ) {
@@ -42,8 +43,8 @@ if ( ! defined( 'DRGF_DIR_URL' ) ) {
 	define( 'DRGF_DIR_URL', plugin_dir_url( __FILE__ ) );
 }
 
+require DRGF_DIR_PATH . 'inc/font-audit.php';
 require DRGF_DIR_PATH . 'inc/remove-google-fonts.php';
-require DRGF_DIR_PATH . 'inc/check-google-fonts.php';
 
 add_action(
 	'init',
