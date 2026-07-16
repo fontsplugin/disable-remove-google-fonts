@@ -71,21 +71,25 @@ jQuery( document ).ready( function( $ ) {
 					var d = new Date( data.scanned_at.replace( ' ', 'T' ) );
 					if ( ! isNaN( d ) ) {
 						metaText = d.toLocaleDateString() + ' \u00b7 ' + fonts.length + ' ' + drgfAudit.i18n.fontFamilies;
-						
+
 						var displayUrl = data.scanned_url || drgfAudit.homeUrl;
 						var truncatedUrl = displayUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
 						if (truncatedUrl.length > 50) {
 							truncatedUrl = truncatedUrl.substring(0, 47) + '...';
 						}
-						
-						metaText += ' \u00b7 <a href="' + escHtml(displayUrl) + '" target="_blank">' + escHtml(truncatedUrl) + '</a>';
 					}
 					var $meta = $( '.drgf-audit__meta' );
+					var urlLine = '<span class="drgf-audit__meta"><a href="' + escHtml(displayUrl) + '" target="_blank">' + escHtml(truncatedUrl) + '</a></span>';
 					if ( $meta.length ) {
-						$meta.html( escHtml( drgfAudit.i18n.lastScanned ) + ' ' + metaText );
+						$meta.first().html( escHtml( drgfAudit.i18n.lastScanned ) + ' ' + metaText );
+						if ( $meta.length > 1 ) {
+							$meta.last().replaceWith( urlLine );
+						} else {
+							$meta.after( urlLine );
+						}
 					} else {
 						$( '.drgf-audit__header-left' ).append(
-							'<span class="drgf-audit__meta">' + escHtml( drgfAudit.i18n.lastScanned ) + ' ' + metaText + '</span>'
+							'<span class="drgf-audit__meta">' + escHtml( drgfAudit.i18n.lastScanned ) + ' ' + metaText + '</span>' + urlLine
 						);
 					}
 				}
@@ -101,7 +105,8 @@ jQuery( document ).ready( function( $ ) {
 				}
 
 				$results.html( buildFontCards( fonts ) );
-				loadPreviewFonts( fonts );
+				var removedFonts = fonts.filter( function( f ) { return f.removable !== false; } );
+				loadPreviewFonts( removedFonts );
 			} )
 			.fail( function() {
 				$results.html( buildError() );
@@ -135,35 +140,84 @@ jQuery( document ).ready( function( $ ) {
 	} );
 
 	function buildFontCards( fonts ) {
+		var removed = fonts.filter( function( f ) { return f.removable !== false; } );
+		var unremoved = fonts.filter( function( f ) { return f.removable === false; } );
 		var html = '';
 
-		fonts.forEach( function( font ) {
-			var familyCss = escAttr( font.name );
-			html += '<div class="drgf-audit__card">';
-			html += '<div class="drgf-audit__card-left">';
-			html += '<p class="drgf-audit__font-name" style="font-family:\'' + familyCss + '\',sans-serif;">' + escHtml( font.name ) + '</p>';
-			html += '<div class="drgf-audit__weights">';
-			( font.weights || [] ).forEach( function( w ) {
-				html += '<span class="drgf-audit__weight">' + escHtml( w ) + '</span>';
-			} );
-			html += '</div></div>';
+		if ( removed.length ) {
+			html += buildProCta( removed );
+		}
 
-			if ( font.handle ) {
-				html += '<div class="drgf-audit__card-right">';
-				html += '<span class="drgf-audit__source-label">' + escHtml( drgfAudit.i18n.source ) + '</span>';
-				html += '<code class="drgf-audit__source-handle">' + escHtml( font.handle ) + '</code>';
-				html += '</div>';
+		if ( unremoved.length ) {
+			html += buildUnremovedWarning( unremoved );
+		}
+
+		return html;
+	}
+
+	function buildUnremovedWarning( fonts ) {
+		var html = '<div class="drgf-audit__unremoved">';
+		html += '<p><strong>' + escHtml( fonts.length + ' ' + drgfAudit.i18n.couldNotRemove ) + '</strong></p>';
+		html += '<p>' + escHtml( drgfAudit.i18n.unremovedDesc ) + '</p>';
+		html += '<ul>';
+		fonts.forEach( function( f ) {
+			html += '<li>' + escHtml( f.name );
+			if ( f.handle ) {
+				html += ' <span class="drgf-audit__unremoved-source">&mdash; ' + escHtml( f.handle ) + '</span>';
 			}
+			html += '</li>';
+		} );
+		html += '</ul>';
+		var fontNames = fonts.map( function( f ) { return f.name; } );
+		var mailSubject = encodeURIComponent( 'Help removing Google Fonts' );
+		var mailBody = encodeURIComponent( "Hi,\n\nI'm using the Disable & Remove Google Fonts plugin on " + drgfAudit.homeUrl + " and the following fonts could not be removed:\n\n- " + fontNames.join( "\n- " ) + "\n\nCould you help me remove them?\n\nThanks" );
+		html += '<p>' + escHtml( drgfAudit.i18n.emailUsPrefix ) + ' <a href="mailto:team@fontsplugin.com?subject=' + mailSubject + '&body=' + mailBody + '">' + escHtml( drgfAudit.i18n.emailUsLink ) + '</a>.</p>';
+		html += '</div>';
+		return html;
+	}
 
+	function buildProCta( fonts ) {
+		var names = fonts.map( function( f ) { return f.name; } );
+		var fontList;
+
+		if ( names.length > 2 ) {
+			fontList = escHtml( names.slice( 0, -1 ).join( ', ' ) ) + ' ' + escHtml( drgfAudit.i18n.and ) + ' ' + escHtml( names[ names.length - 1 ] );
+		} else if ( names.length === 2 ) {
+			fontList = escHtml( names[0] ) + ' ' + escHtml( drgfAudit.i18n.and ) + ' ' + escHtml( names[1] );
+		} else {
+			fontList = escHtml( names[0] );
+		}
+
+		var desc = drgfAudit.i18n.proDesc
+			.replace( '%1$s', '<strong>' + fontList + '</strong>' )
+			.replace( '%2$s', '<strong>' + escHtml( drgfAudit.i18n.siteDomain ) + '</strong>' );
+
+		var previewFonts = fonts;
+
+		// Before / after preview.
+		var html = '<div class="drgf-audit__pro-preview">';
+		html += '<div class="drgf-audit__pro-preview-row drgf-audit__pro-preview-row--header">';
+		html += '<span class="drgf-audit__pro-preview-label">' + escHtml( drgfAudit.i18n.proYourFonts ) + '</span>';
+		html += '<span class="drgf-audit__pro-preview-label">' + escHtml( drgfAudit.i18n.proVisitorsSee ) + '</span>';
+		html += '</div>';
+		previewFonts.forEach( function( f ) {
+			html += '<div class="drgf-audit__pro-preview-row">';
+			html += '<p class="drgf-audit__pro-preview-text" style="font-family:\'' + escAttr( f.name ) + '\',sans-serif;">' + escHtml( f.name ) + ' — The quick brown fox jumps over the lazy dog</p>';
+			html += '<p class="drgf-audit__pro-preview-text drgf-audit__pro-preview-text--fallback">' + escHtml( f.name ) + ' — The quick brown fox jumps over the lazy dog</p>';
 			html += '</div>';
 		} );
-
-		// Pro CTA.
-		html += '<div class="drgf-audit__pro-cta">';
-		html += '<span class="dashicons dashicons-lightbulb drgf-audit__pro-icon"></span>';
-		html += '<p>' + drgfAudit.i18n.proCta + '</p>';
 		html += '</div>';
 
+		// CTA.
+		html += '<div class="drgf-audit__pro-cta">';
+		html += '<div class="drgf-audit__pro-body">';
+		html += '<h3 class="drgf-audit__pro-heading">' + escHtml( drgfAudit.i18n.proHeading ) + '</h3>';
+		html += '<p class="drgf-audit__pro-desc">' + desc + '</p>';
+		html += '<div class="drgf-audit__pro-actions">';
+		html += '<a class="button button-primary drgf-audit__pro-button" href="https://fontsplugin.com/drgf-upgrade/" target="_blank">' + escHtml( drgfAudit.i18n.proButton ) + ' →</a>';
+		html += '<span class="drgf-audit__pro-proof">' + escHtml( drgfAudit.i18n.proProof ) + '</span>';
+		html += '</div></div>';
+		html += '</div>';
 		return html;
 	}
 

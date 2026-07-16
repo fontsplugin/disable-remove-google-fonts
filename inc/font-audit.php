@@ -196,8 +196,12 @@ function drgf_extract_fonts_from_html( $html ) {
 	foreach ( $stylesheet_urls as $stylesheet_url ) {
 		$css = drgf_fetch_stylesheet_content( $stylesheet_url );
 		if ( $css ) {
-			$handle = sanitize_title( basename( wp_parse_url( $stylesheet_url, PHP_URL_PATH ) ) );
-			drgf_extract_fonts_from_style_content( $fonts, $css, $handle );
+			$path           = wp_parse_url( $stylesheet_url, PHP_URL_PATH );
+			$wp_content_pos = strpos( $path, '/wp-content/' );
+			$handle         = ( false !== $wp_content_pos )
+				? substr( $path, $wp_content_pos + 12 )
+				: basename( $path );
+			drgf_extract_fonts_from_style_content( $fonts, $css, $handle, false );
 		}
 	}
 
@@ -220,7 +224,7 @@ function drgf_extract_fonts_from_html( $html ) {
  * @param array  $weights Font weights.
  * @param string $handle  WordPress style handle or source label.
  */
-function drgf_merge_font_entry( &$fonts, $name, $weights, $handle = '' ) {
+function drgf_merge_font_entry( &$fonts, $name, $weights, $handle = '', $removable = true ) {
 	$name = trim( $name );
 	if ( '' === $name ) {
 		return;
@@ -237,13 +241,20 @@ function drgf_merge_font_entry( &$fonts, $name, $weights, $handle = '' ) {
 		if ( $handle && ! $fonts[ $key ]['handle'] ) {
 			$fonts[ $key ]['handle'] = $handle;
 		}
+		if ( ! $removable ) {
+			$fonts[ $key ]['removable'] = false;
+			if ( $handle ) {
+				$fonts[ $key ]['handle'] = $handle;
+			}
+		}
 		return;
 	}
 
 	$fonts[ $key ] = array(
-		'name'    => $name,
-		'weights' => array_values( array_unique( $weights ) ),
-		'handle'  => $handle,
+		'name'      => $name,
+		'weights'   => array_values( array_unique( $weights ) ),
+		'handle'    => $handle,
+		'removable' => $removable,
 	);
 }
 
@@ -267,7 +278,7 @@ function drgf_contains_google_font_reference( $text ) {
  * @param string $css    CSS content.
  * @param string $handle Source handle label.
  */
-function drgf_extract_fonts_from_style_content( &$fonts, $css, $handle = 'inline-css' ) {
+function drgf_extract_fonts_from_style_content( &$fonts, $css, $handle = 'inline-css', $removable = true ) {
 	if ( ! drgf_contains_google_font_reference( $css ) ) {
 		return;
 	}
@@ -286,20 +297,33 @@ function drgf_extract_fonts_from_style_content( &$fonts, $css, $handle = 'inline
 			}
 
 			if ( $name ) {
-				drgf_merge_font_entry( $fonts, $name, $weights, $handle );
+				drgf_merge_font_entry( $fonts, $name, $weights, $handle, $removable );
 			}
 		}
 	}
 
 	if ( preg_match_all(
-		'/@import\s+["\']?([^"\';]*fonts\.googleapis\.com\/css[^"\';]*)["\']?/i',
+		'/@import\s+url\(\s*["\']?([^"\')\s]*fonts\.googleapis\.com\/css[^"\')\s]*)["\']?\s*\)/i',
 		$css,
-		$imports
+		$url_imports
 	) ) {
-		foreach ( $imports[1] as $url ) {
+		foreach ( $url_imports[1] as $url ) {
 			$parsed = drgf_parse_google_fonts_url( html_entity_decode( trim( $url ) ) );
 			foreach ( $parsed as $font ) {
-				drgf_merge_font_entry( $fonts, $font['name'], $font['weights'], $handle );
+				drgf_merge_font_entry( $fonts, $font['name'], $font['weights'], $handle, $removable );
+			}
+		}
+	}
+
+	if ( preg_match_all(
+		'/@import\s+["\']([^"\';]*fonts\.googleapis\.com\/css[^"\';]*)["\']/',
+		$css,
+		$bare_imports
+	) ) {
+		foreach ( $bare_imports[1] as $url ) {
+			$parsed = drgf_parse_google_fonts_url( html_entity_decode( trim( $url ) ) );
+			foreach ( $parsed as $font ) {
+				drgf_merge_font_entry( $fonts, $font['name'], $font['weights'], $handle, $removable );
 			}
 		}
 	}

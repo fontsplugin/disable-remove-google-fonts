@@ -1,10 +1,8 @@
-= 2.0.0 =
+= 2.0.1 =
 
 * New: Font Audit — see exactly which Google Font families your site was loading, with live previews
 * New: Source attribution — shows which theme/plugin handle loaded each font
 * New: Auto-scan on activation with manual re-scan
-* New: Subtle Pro CTA within audit results
-* Removed: "Check Google Fonts" admin bar button and results page (replaced by Font Audit)
 
 = 1.8.2 =
 

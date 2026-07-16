@@ -72,10 +72,7 @@ function drgf_dequeue_fonts() {
 		return;
 	}
 
-	$allowed = apply_filters(
-		'drgf_exceptions',
-		[ 'olympus-google-fonts' ]
-	);
+	$allowed = apply_filters( 'drgf_exceptions', array() );
 
 	foreach ( $wp_styles->registered as $style ) {
 		$handle = $style->handle;
@@ -248,10 +245,7 @@ function drgf_dequeue_wpbakery_fonts() {
 		return;
 	}
 
-	$allowed = apply_filters(
-		'drgf_exceptions',
-		[ 'olympus-google-fonts' ]
-	);
+	$allowed = apply_filters( 'drgf_exceptions', array() );
 
 	foreach ( $wp_styles->registered as $style ) {
 		$handle = $style->handle;
@@ -406,12 +400,15 @@ function drgf_filter_google_fonts_from_html( $html ) {
 		return $html;
 	}
 
-	$allowed = apply_filters( 'drgf_exceptions', array( 'olympus-google-fonts' ) );
+	$allowed = apply_filters( 'drgf_exceptions', array() );
 
 	$html = preg_replace_callback(
 		'/<link[^>]*href=["\'][^"\']*fonts\.(googleapis|gstatic)\.com[^"\']*["\'][^>]*>\s*/i',
 		function ( $match ) use ( $allowed ) {
-			return drgf_tag_matches_allowed_handle( $match[0], $allowed ) ? $match[0] : '';
+			if ( drgf_tag_matches_allowed_handle( $match[0], $allowed ) ) {
+				return $match[0];
+			}
+			return '';
 		},
 		$html
 	);
@@ -462,10 +459,16 @@ function drgf_tag_matches_allowed_handle( $tag, $allowed ) {
  * @return string
  */
 function drgf_strip_google_fonts_from_style_tag( $matches ) {
-	$attrs = $matches[1];
-	$css   = drgf_strip_google_fonts_from_css( $matches[2] );
+	$attrs    = $matches[1];
+	$original = $matches[2];
+	$css      = drgf_strip_google_fonts_from_css( $original );
 
-	if ( '' === trim( $css ) ) {
+	if ( $css === $original ) {
+		return $matches[0];
+	}
+
+	$without_comments = preg_replace( '/\/\*.*?\*\//s', '', $css );
+	if ( '' === trim( $without_comments ) ) {
 		return '';
 	}
 
@@ -496,6 +499,8 @@ function drgf_strip_google_fonts_from_css( $css ) {
 		'',
 		$css
 	);
+
+	$css = preg_replace( '/^\s*\/\*[^*]*\*\/\s*$/m', '', $css );
 
 	return trim( preg_replace( '/\n{3,}/', "\n\n", $css ) );
 }

@@ -4,7 +4,7 @@ Tags: gdpr, dsgvo, google fonts, disable google fonts, optimize
 Requires at least: 4.8
 Tested up to: 6.9
 License: GPLv2 or later
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 
 Improve frontend performance by disabling Google Fonts. GDPR and DSGVO friendly.
 
